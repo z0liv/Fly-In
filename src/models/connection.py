@@ -5,12 +5,16 @@ class Connection(BaseModel):
     zone_a: str
     zone_b: str
     model_config = ConfigDict(extra="forbid")
+    l_index: int = Field(default=0)
     max_link_capacity: int = Field(default=1, ge=1)
 
     @model_validator(mode="after")
     def validate_distinct_zones(self) -> "Connection":
         if self.zone_a == self.zone_b:
-            raise ValueError("Zones cannot be connected to themselves.")
+            prefix = f"Error on line: {self.l_index}.\n"
+            msg = "Connection Loop: zones cannot be connected to themselves."
+            suffix = f" got '{self.zone_a}-{self.zone_b}'."
+            raise ValueError(prefix + msg + suffix)
         return self
 
     @property
