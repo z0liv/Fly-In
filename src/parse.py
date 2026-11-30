@@ -1,13 +1,14 @@
 from pydantic import ValidationError
+from typing import Any
 from .models import Zone, Connection, Map
 
 
 class MapParserError(Exception):
     def __init__(self, line: int, message: str) -> None:
-        super().__init__(f"Error in line {line}: {message}")
+        super().__init__(f"Error in line {line}:\n{message}")
 
 
-def unpack_metadata(raw_meta: str, l_index: int) -> dict[str, str]:
+def unpack_metadata(raw_meta: str, l_index: int) -> dict[str, Any]:
     raw_meta = raw_meta.strip()
     if not raw_meta:
         return {}
@@ -20,6 +21,8 @@ def unpack_metadata(raw_meta: str, l_index: int) -> dict[str, str]:
     if not inner:
         return {}
 
+    base: dict[str, Any] = {"color": None, "max_drones": "1",
+                            "zone": "normal", "max_link_capacity": "1"}
     parsed: dict[str, str] = {}
     for token in inner.split():
         if "=" not in token:
@@ -34,59 +37,144 @@ def unpack_metadata(raw_meta: str, l_index: int) -> dict[str, str]:
             raise MapParserError(
                 l_index, f"Duplicated tag '{key}' en metadata")
         parsed[key] = value
-    return parsed
+    for key, value in parsed.items():
+        base[key] = value
+    return base
 
 
 def parse_nb_drones(line: str, l_index: int) -> int:
     _, value = line.split(":")
-    i_value = int(value)
+    msg = "nb_drones should be a positive integer greater than 0."
+    try:
+        i_value = int(value.strip())
+    except ValueError:
+        raise MapParserError(
+            l_index, msg + f" got: '{value.strip()}'")
     if i_value < 1:
         raise MapParserError(
-            l_index, "nb_drones should be a positive integer greater than 0")
+            l_index, msg + f" got: '{value.strip()}'")
     return int(i_value)
 
 
+def format_metadata(l_index: int, line: str) -> tuple[list[str], str]:
+    base, bracket, rest = line.partition("[")
+
+    if not bracket:
+        if "]" in base:
+            raise MapParserError(
+                l_index,
+                "Found a closing bracket ']' without an opening one '['.")
+        return (base.split(), "")
+    rest = rest.strip()
+    if not rest.endswith("]"):
+        raise MapParserError(
+            l_index,
+            "Malformed metadata: missing ']'" +
+            "at the end or there is more text after.")
+    raw_metadata = f"[{rest}"
+    data = base.split()
+    return (data, raw_metadata)
+
+
 def parse_zones(line: str, l_index: int) -> Zone:
+    if len(line.split(":")) != 2:
+        raise MapParserError(l_index, f"Invalid syntax in: '{line}'." +
+                             " Lines can't contain more than one ':'.")
     key, data = line.split(":")
-    if "[" in data:
-        name, x_str, y_str, metadata = data.strip().split(" ")
-        d_meta = unpack_metadata(metadata, l_index)
-        if key == "start_hub":
-            zone = Zone(
-                name=name, x=int(x_str), y=int(y_str),
-                is_start=True, **d_meta)
-        elif key == "end_hub":
-            zone = Zone(
-                name=name, x=int(x_str), y=int(y_str),
-                is_end=True, **d_meta)
+    try:
+        if "[" in data:
+            data_lst, metadata = format_metadata(l_index, data.strip())
+            name, x_str, y_str = data_lst
+            d_meta = unpack_metadata(metadata, l_index)
+            i_x = int(x_str.strip())
+            i_y = int(y_str.strip())
+            if key == "start_hub":
+                zone = Zone(
+                    name=name, x=int(i_x), y=int(i_y),
+                    l_index=l_index, is_start=True,
+                    type=d_meta["zone"],
+                    max_drones=d_meta["max_drones"],
+                    color=d_meta["color"])
+            elif key == "end_hub":
+                zone = Zone(
+                    name=name, x=int(i_x), y=int(i_y),
+                    l_index=l_index, is_end=True,
+                    type=d_meta["zone"],
+                    max_drones=d_meta["max_drones"],
+                    color=d_meta["color"])
+            else:
+                zone = Zone(
+                    name=name, x=int(i_x), y=int(i_y),
+                    l_index=l_index, type=d_meta["zone"],
+                    max_drones=d_meta["max_drones"],
+                    color=d_meta["color"])
+            return zone
         else:
-            zone = Zone(name=name, x=int(x_str), y=int(y_str), **d_meta)
+            name, x_str, y_str = data.strip().split(" ")
+            i_x = int(x_str.strip())
+            i_y = int(y_str.strip())
+            if key == "start_hub":
+                zone = Zone(
+                    name=name, x=int(i_x), y=int(i_y),
+                    is_start=True, l_index=l_index)
+            elif key == "end_hub":
+                zone = Zone(
+                    name=name, x=int(i_x), y=int(i_y),
+                    is_end=True, l_index=l_index)
+            else:
+                zone = Zone(
+                    name=name, x=int(i_x), y=int(i_y), l_index=l_index)
         return zone
-    else:
-        name, x_str, y_str = data.strip().split(" ")
-        if key == "start_hub":
-            zone = Zone(name=name, x=int(x_str), y=int(y_str), is_start=True)
-        elif key == "end_hub":
-            zone = Zone(name=name, x=int(x_str), y=int(y_str), is_end=True)
+    except ValidationError as error:
+        err = error.errors()[0]
+        field = err["loc"][0]
+        msg = err["msg"].removeprefix("Value error, ")
+        if field == "type":
+            field = "zone"
+        raise MapParserError(
+            l_index, f"Invalid '{field}': '{err['input']}' {msg}")
+    except ValueError as e:
+        error_split = e.__str__().split(" ")
+        inner: str
+        for string in error_split:
+            if (string.startswith("'") and string.endswith("'")):
+                inner = string
+        if not inner:
+            msg = "Coordinates should be a valid integer."
         else:
-            zone = Zone(name=name, x=int(x_str), y=int(y_str))
-        return zone
+            msg = f"Coordinates should be a valid integer. got: {inner}"
+        raise MapParserError(l_index, msg)
+    except SyntaxError:
+        raise
 
 
 def parse_connections(line: str, l_index: int) -> Connection:
+    if len(line.split(":")) != 2:
+        raise MapParserError(l_index, f"Invalid syntax in: '{line}'." +
+                             "\nLines can't contain more than one ':'.")
     _, data = line.split(":")
     if "[" in data:
+        if len(data.split("-")) != 2:
+            msg = "\nConnection lines can't contain more than one '-'.\n"
+            suffix = ("Due to connection syntax and" +
+                      " metadata values should be positive integers " +
+                      "greater than cero.")
+            raise MapParserError(l_index, f"Invalid syntax in: '{line}'." +
+                                 msg + suffix)
         zone_a, zone_b = data.split("-")
         zone_b, metadata = zone_b.strip().split(" ")
         d_meta = unpack_metadata(metadata, l_index)
         conn = Connection(
             zone_a=zone_a.strip(),
             zone_b=zone_b.strip(),
-            **d_meta)
+            l_index=l_index,
+            max_link_capacity=d_meta["max_link_capacity"])
         return conn
     else:
         zone_a, zone_b = data.split("-")
-        conn = Connection(zone_a=zone_a.strip(), zone_b=zone_b.strip())
+        conn = Connection(
+            zone_a=zone_a.strip(), zone_b=zone_b.strip(),
+            l_index=l_index)
         return conn
 
 
@@ -122,23 +210,18 @@ def parse_map(filename: str) -> Map:
                             raise MapParserError(
                                 l_index,
                                 f"Connection '{conn.zone_a}-{conn.zone_b}'"
-                                + "references an undefined zone.")
+                                + " references an undefined zone.")
                         connections.append(conn)
                     else:
                         raise MapParserError(
                             l_index,
                             f"Unknown instruction: '{line}'.")
-                except ValidationError as error:
-                    raise MapParserError(
-                        l_index, str(error.errors()[0]["msg"])) from error
+                except Exception as error:
+                    raise error
     except OSError as error:
         raise MapParserError(0, f"Couldn't open the file: {error}")
-
     if nb_drones is None:
         raise MapParserError(
             0,
-            "Empty file or it doesn't have nb_drones definition: '{s}'")
-    try:
-        return Map(nb_drones=nb_drones, zones=zones, connections=connections)
-    except ValidationError as error:
-        raise MapParserError(0, str(error.errors()[0]["msg"])) from error
+            "Empty file or it doesn't have nb_drones definition.")
+    return Map(nb_drones=nb_drones, zones=zones, connections=connections)

@@ -1,5 +1,7 @@
 from enum import Enum
-from pydantic import (BaseModel, Field, field_validator, ConfigDict)
+from pydantic import (
+    BaseModel, Field, field_validator, ConfigDict,
+    ValidationInfo)
 
 
 class ZoneType(Enum):
@@ -13,12 +15,13 @@ class ZoneType(Enum):
         if self == ZoneType.RESTRICTED:
             return 2
         if self == ZoneType.BLOCKED:
-            raise ValueError("Cannot calculate cost to a blocked zone")
+            raise SyntaxError("Cannot calculate cost to a blocked zone")
         return 1
 
 
 class Zone(BaseModel):
     model_config = ConfigDict(extra="forbid")
+    l_index: int = Field(default=0, exclude=True)
     name: str
     x: int
     y: int
@@ -30,10 +33,12 @@ class Zone(BaseModel):
 
     @field_validator("name")
     @classmethod
-    def validate_name(cls, n: str) -> str:
+    def validate_name(cls, n: str, info: ValidationInfo) -> str:
         if not n or "-" in n or " " in n:
-            suffix: str = "Can't contain dashes or whitespaces"
-            raise ValueError(f"Invalid zone name: '{n}'." + suffix)
+            line = info.data.get("l_index", 0)
+            prefix = f"Error on line: {line}.\n"
+            suffix: str = " Can't contain dashes or whitespaces."
+            raise SyntaxError(prefix + f"Invalid zone name '{n}'." + suffix)
         return n
 
     @property
