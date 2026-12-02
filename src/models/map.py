@@ -10,6 +10,7 @@ class Map(BaseModel):
     l_index: int = Field(default=0)
     start_zone: str = ""
     end_zone: str = ""
+    is_solvable: bool = False
     adjacency: dict[str, list[Connection]] = Field(
         default_factory=dict, exclude=True)
 
@@ -102,4 +103,6 @@ class Map(BaseModel):
             curr = parent[curr]
         solution.append(self.zones[self.start_zone])
         solution.reverse()
+        if len(solution) > 0:
+            self.is_solvable = True
         return solution
