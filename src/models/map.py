@@ -1,4 +1,5 @@
 from . import Zone, ZoneType, Connection
+from collections import deque
 from pydantic import (BaseModel, Field, model_validator, ValidationError)
 
 
@@ -17,9 +18,13 @@ class Map(BaseModel):
         starts = [z for z in self.zones.values() if z.is_start]
         ends = [z for z in self.zones.values() if z.is_end]
 
+        if len(starts) == 0:
+            raise ValueError("Missing start_hub definition.")
         if len(starts) != 1:
             prefix = f"Error on line: {starts[1].l_index}. \nDuplicated"
             raise ValueError(prefix + f" start_hub got: {len(starts)}.")
+        if len(ends) == 0:
+            raise ValueError("Missing start_hub definition.")
         if len(ends) != 1:
             prefix = f"Error on line: {ends[1].l_index}. \nDuplicated"
             raise ValueError(prefix + f" end_hub got: {len(ends)}.")
@@ -29,13 +34,6 @@ class Map(BaseModel):
 
         self.adjacency = {zone_name: [] for zone_name in self.zones}
         seen_connections: set[tuple[str, str]] = set()
-
-        for conn in self.connections:
-            if conn.zone_a not in self.zones or conn.zone_b not in self.zones:
-                msg = f"Error on line: {conn.l_index}\n."
-                suffix = "Connection to an unexistent zone"
-                raise ValueError(
-                    msg + suffix + f": {conn.zone_a}-{conn.zone_b}")
 
         for conn1 in self.connections:
             for conn2 in self.connections:
@@ -47,15 +45,24 @@ class Map(BaseModel):
                         f": {conn1.zone_a}-{conn1.zone_b} =" +
                         f"= {conn2.zone_a}-{conn2.zone_b}")
 
-        cid = conn.canonical_id
-        if cid in seen_connections:
-            msg = "Duplicated connection"
-            prefix = f"Error on line: {self.l_index}.\n"
-            raise ValidationError(prefix + f": {conn.zone_a}-{conn.zone_b}")
-        seen_connections.add(cid)
+        for conn in self.connections:
+            if conn.zone_a not in self.zones or conn.zone_b not in self.zones:
+                msg = f"Error on line: {conn.l_index}\n."
+                suffix = "Connection to an unexistent zone"
+                raise ValueError(
+                    msg + suffix + f": {conn.zone_a}-{conn.zone_b}")
 
-        self.adjacency[conn.zone_a].append(conn)
-        self.adjacency[conn.zone_b].append(conn)
+            cid = conn.canonical_id
+            if cid in seen_connections:
+                msg = "Duplicated connection"
+                prefix = f"Error on line: {self.l_index}.\n"
+                raise ValidationError(
+                    prefix + f": {conn.zone_a}-{conn.zone_b}")
+
+            seen_connections.add(cid)
+
+            self.adjacency[conn.zone_a].append(conn)
+            self.adjacency[conn.zone_b].append(conn)
 
         return self
 
@@ -67,3 +74,32 @@ class Map(BaseModel):
             if target_zone.type != ZoneType.BLOCKED:
                 neighbors.append((target_zone, conn))
         return neighbors
+
+    def solve_map_bfs(self) -> list[Zone]:
+        frontier: deque[str] = deque([self.start_zone])
+        visited: set[str] = {self.start_zone}
+        parent: dict[str, str] = {}
+
+        while frontier:
+            current = frontier.popleft()
+            if current == self.end_zone:
+                break
+
+            neighbors = self.get_neighbors(current)
+            for zone, _ in neighbors:
+                if zone.name not in visited:
+                    visited.add(zone.name)
+                    parent[zone.name] = current
+                    frontier.append(zone.name)
+
+        if self.end_zone not in visited:
+            return []
+        solution: list[Zone] = []
+        curr = self.end_zone
+
+        while curr != self.start_zone:
+            solution.append(self.zones[curr])
+            curr = parent[curr]
+        solution.append(self.zones[self.start_zone])
+        solution.reverse()
+        return solution

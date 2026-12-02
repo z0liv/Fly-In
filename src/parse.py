@@ -93,14 +93,12 @@ def parse_zones(line: str, l_index: int) -> Zone:
                     name=name, x=int(i_x), y=int(i_y),
                     l_index=l_index, is_start=True,
                     type=d_meta["zone"],
-                    max_drones=d_meta["max_drones"],
                     color=d_meta["color"])
             elif key == "end_hub":
                 zone = Zone(
                     name=name, x=int(i_x), y=int(i_y),
                     l_index=l_index, is_end=True,
                     type=d_meta["zone"],
-                    max_drones=d_meta["max_drones"],
                     color=d_meta["color"])
             else:
                 zone = Zone(
