@@ -10,5 +10,7 @@
 
 ## Instructions:
 ## Resources:
+[Understanding A* algorithm](https://medium.com/@matilitheory/implementing-a-simple-pathfinding-algorithm-a-from-scratch-b41127f35d75)
+[Base to implement A* algorithm](https://www.datacamp.com/tutorial/a-star-algorithm?dc_referrer=https%3A%2F%2Fwww.google.com%2F)
 ### AI Usage:
 

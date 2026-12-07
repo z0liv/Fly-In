@@ -11,12 +11,14 @@ class ZoneType(Enum):
     BLOCKED = "blocked"
 
     @property
-    def move_cost(self) -> int:
+    def move_cost(self) -> float:
         if self == ZoneType.RESTRICTED:
-            return 2
+            return 2.0
+        if self == ZoneType.PRIORITY:
+            return 0.999
         if self == ZoneType.BLOCKED:
             raise SyntaxError("Cannot calculate cost to a blocked zone")
-        return 1
+        return 1.0
 
 
 class Zone(BaseModel):
