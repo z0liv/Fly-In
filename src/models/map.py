@@ -45,6 +45,17 @@ class Map(BaseModel):
                         msg + "Duplicated connections" +
                         f": {conn1.zone_a}-{conn1.zone_b} =" +
                         f"= {conn2.zone_a}-{conn2.zone_b}")
+        
+        for zname1, zone1 in self.zones.items():
+            for zname2, zone2 in self.zones.items():
+                if (zname1 != zname2 and
+                        zone1.x == zone2.x and
+                        zone1.y == zone2.y):
+                    msg = f"Error on line: {conn1.l_index}.\n"
+                    raise ValueError(
+                        msg + "Diferent zones in the same coordinate" +
+                        f": {zname1} {zone1.x} {zone1.y} =" +
+                        f"= {zname2} {zone2.x} {zone2.y} ")
 
         for conn in self.connections:
             if conn.zone_a not in self.zones or conn.zone_b not in self.zones:
