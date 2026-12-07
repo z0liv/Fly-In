@@ -25,7 +25,7 @@ class Map(BaseModel):
             prefix = f"Error on line: {starts[1].l_index}. \nDuplicated"
             raise ValueError(prefix + f" start_hub got: {len(starts)}.")
         if len(ends) == 0:
-            raise ValueError("Missing start_hub definition.")
+            raise ValueError("Missing end_hub definition.")
         if len(ends) != 1:
             prefix = f"Error on line: {ends[1].l_index}. \nDuplicated"
             raise ValueError(prefix + f" end_hub got: {len(ends)}.")
@@ -35,27 +35,6 @@ class Map(BaseModel):
 
         self.adjacency = {zone_name: [] for zone_name in self.zones}
         seen_connections: set[tuple[str, str]] = set()
-
-        for conn1 in self.connections:
-            for conn2 in self.connections:
-                if (conn1.zone_a == conn2.zone_b and
-                        conn1.zone_b == conn2.zone_a):
-                    msg = f"Error on line: {conn1.l_index}.\n"
-                    raise ValueError(
-                        msg + "Duplicated connections" +
-                        f": {conn1.zone_a}-{conn1.zone_b} =" +
-                        f"= {conn2.zone_a}-{conn2.zone_b}")
-        
-        for zname1, zone1 in self.zones.items():
-            for zname2, zone2 in self.zones.items():
-                if (zname1 != zname2 and
-                        zone1.x == zone2.x and
-                        zone1.y == zone2.y):
-                    msg = f"Error on line: {conn1.l_index}.\n"
-                    raise ValueError(
-                        msg + "Diferent zones in the same coordinate" +
-                        f": {zname1} {zone1.x} {zone1.y} =" +
-                        f"= {zname2} {zone2.x} {zone2.y} ")
 
         for conn in self.connections:
             if conn.zone_a not in self.zones or conn.zone_b not in self.zones:
@@ -67,9 +46,9 @@ class Map(BaseModel):
             cid = conn.canonical_id
             if cid in seen_connections:
                 msg = "Duplicated connection"
-                prefix = f"Error on line: {self.l_index}.\n"
-                raise ValidationError(
-                    prefix + f": {conn.zone_a}-{conn.zone_b}")
+                prefix = f"Error on line: {conn.l_index}.\n"
+                raise ValueError(
+                    prefix + msg + f": {conn.zone_a}-{conn.zone_b}")
 
             seen_connections.add(cid)
 

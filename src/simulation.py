@@ -98,7 +98,7 @@ class SimulationEngine:
                     msg = "There is not guaranteed space in the "
                     raise SimulationError(
                         msg +
-                        "restricted destiny  '{target_zone.name}'.")
+                        f"restricted destiny  '{target_zone.name}'.")
 
                 conn_occ[conn.canonical_id] += 1
                 conn_label = f"{drone.current_zone}-{target_zone.name}"

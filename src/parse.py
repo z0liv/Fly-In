@@ -86,6 +86,9 @@ def parse_zones(line: str, l_index: int) -> Zone:
             data_lst, metadata = format_metadata(l_index, data.strip())
             name, x_str, y_str = data_lst
             d_meta = unpack_metadata(metadata, l_index)
+            if not d_meta:
+                raise MapParserError(l_index, f"Invalid syntax in: '{line}'." +
+                                    " Metadata is empty.")
             i_x = int(x_str.strip())
             i_y = int(y_str.strip())
             if key == "start_hub":
@@ -130,7 +133,7 @@ def parse_zones(line: str, l_index: int) -> Zone:
         if field == "type":
             field = "zone"
         raise MapParserError(
-            l_index, f"Invalid '{field}': '{err['input']}' {msg}")
+            l_index, f"Invalid '{field}': {msg}")
     except ValueError as e:
         error_split = e.__str__().split(" ")
         inner: str
@@ -142,8 +145,6 @@ def parse_zones(line: str, l_index: int) -> Zone:
         else:
             msg = f"Coordinates should be a valid integer. got: {inner}"
         raise MapParserError(l_index, msg)
-    except SyntaxError:
-        raise
 
 
 def parse_connections(line: str, l_index: int) -> Connection:
@@ -162,6 +163,9 @@ def parse_connections(line: str, l_index: int) -> Connection:
         zone_a, zone_b = data.split("-")
         zone_b, metadata = zone_b.strip().split(" ")
         d_meta = unpack_metadata(metadata, l_index)
+        if not d_meta:
+            raise MapParserError(l_index, f"Invalid syntax in: '{line}'." +
+                                " Metadata is empty.")
         conn = Connection(
             zone_a=zone_a.strip(),
             zone_b=zone_b.strip(),

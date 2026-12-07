@@ -17,7 +17,7 @@ class ZoneType(Enum):
         if self == ZoneType.PRIORITY:
             return 0.999
         if self == ZoneType.BLOCKED:
-            raise SyntaxError("Cannot calculate cost to a blocked zone")
+            raise ValueError("Cannot calculate cost to a blocked zone")
         return 1.0
 
 
@@ -37,10 +37,8 @@ class Zone(BaseModel):
     @classmethod
     def validate_name(cls, n: str, info: ValidationInfo) -> str:
         if not n or "-" in n or " " in n:
-            line = info.data.get("l_index", 0)
-            prefix = f"Error on line: {line}.\n"
-            suffix: str = " Can't contain dashes or whitespaces."
-            raise SyntaxError(prefix + f"Invalid zone name '{n}'." + suffix)
+            suffix: str = "Can't contain dashes or whitespaces."
+            raise ValueError(f"zone name '{n}'.\n" + suffix)
         return n
 
     @property
