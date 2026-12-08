@@ -87,8 +87,9 @@ def parse_zones(line: str, l_index: int) -> Zone:
             name, x_str, y_str = data_lst
             d_meta = unpack_metadata(metadata, l_index)
             if not d_meta:
-                raise MapParserError(l_index, f"Invalid syntax in: '{line}'." +
-                                    " Metadata is empty.")
+                raise MapParserError(
+                        l_index, f"Invalid syntax in: '{line}'." +
+                        " Metadata is empty.")
             i_x = int(x_str.strip())
             i_y = int(y_str.strip())
             if key == "start_hub":
@@ -164,8 +165,9 @@ def parse_connections(line: str, l_index: int) -> Connection:
         zone_b, metadata = zone_b.strip().split(" ")
         d_meta = unpack_metadata(metadata, l_index)
         if not d_meta:
-            raise MapParserError(l_index, f"Invalid syntax in: '{line}'." +
-                                " Metadata is empty.")
+            raise MapParserError(
+                l_index, f"Invalid syntax in: '{line}'." +
+                " Metadata is empty.")
         conn = Connection(
             zone_a=zone_a.strip(),
             zone_b=zone_b.strip(),

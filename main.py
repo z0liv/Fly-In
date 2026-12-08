@@ -1,8 +1,10 @@
 import sys
-from src import err_color, reset
 from pydantic import ValidationError
+from src import err_color, reset
+from src.a_star import plan_next_turn
 from src.parse import parse_map, MapParserError
 from src.models import Zone
+from src.simulation import SimulationEngine, SimulationError
 
 
 def main() -> None:
@@ -10,15 +12,16 @@ def main() -> None:
     try:
         sim_map = parse_map(filename)
         solution: list[Zone] = sim_map.solve_map_bfs()
-        for i, z in enumerate(solution):
-            if i == len(solution) - 1:
-                print(f"{z.name}")
-            else:
-                print(f"{z.name} -> ", end="")
-        if sim_map:
-            print("map has been created with nb_drones:", sim_map.nb_drones)
-            print("connections:", sim_map.connections)
-    except MapParserError as error:
+        if not solution:
+            print(f"{err_color}Error: Map has no valid path to end.{reset}")
+            return
+        engine = SimulationEngine(sim_map)
+        while not engine.has_finished:
+            moves = plan_next_turn(sim_map, engine.drones)
+            turn_outputs = engine.step(moves)
+            if turn_outputs:
+                print(" ".join(turn_outputs))
+    except (MapParserError, SimulationError) as error:
         print(f"{err_color}{error}{reset}")
     except ValidationError as error:
         if error.errors()[0]["ctx"]:
@@ -32,9 +35,7 @@ def main() -> None:
         else:
             msg = error.errors()[0]["msg"]
             print(f"{err_color}{msg}{reset}")
-    except ValueError as error:
-        print(f"{err_color}{error}{reset}")
-    except Exception as error:
+    except (Exception, ValueError) as error:
         print(f"{err_color}{error}{reset}")
 
 

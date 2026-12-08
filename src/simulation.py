@@ -111,6 +111,7 @@ class SimulationEngine:
                         target_zone.effective_capacity):
                     raise SimulationError(
                         f"Exceded zone capacity '{target_zone.name}'.")
+                conn_occ[conn.canonical_id] += 1
                 zone_occ[target_zone.name] += 1
                 drone.current_zone = target_zone.name
                 if target_zone.is_end:
