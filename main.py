@@ -21,6 +21,7 @@ def main() -> None:
             turn_outputs = engine.step(moves)
             if turn_outputs:
                 print(" ".join(turn_outputs))
+        print(f"Turns: {engine.turn}.")
     except (MapParserError, SimulationError) as error:
         print(f"{err_color}{error}{reset}")
     except ValidationError as error:
