@@ -1,7 +1,7 @@
 import sys
 from pydantic import ValidationError
 from src import err_color, reset
-from src.a_star import plan_next_turn
+from src.planner import SpaceTimePlanner
 from src.parse import parse_map, MapParserError
 from src.models import Zone
 from src.simulation import SimulationEngine, SimulationError
@@ -16,11 +16,12 @@ def main() -> None:
             print(f"{err_color}Error: Map has no valid path to end.{reset}")
             return
         engine = SimulationEngine(sim_map)
+        planner = SpaceTimePlanner(sim_map)
         while not engine.has_finished:
-            moves = plan_next_turn(sim_map, engine.drones)
-            turn_outputs = engine.step(moves)
-            if turn_outputs:
-                print(" ".join(turn_outputs))
+            moves = planner.get_moves_for_turn(engine.turn, engine.drones)
+            turn_output = engine.step(moves)
+            if turn_output:
+                print(" ".join(turn_output))
         print(f"Turns: {engine.turn}.")
     except (MapParserError, SimulationError) as error:
         print(f"{err_color}{error}{reset}")
