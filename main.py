@@ -26,7 +26,7 @@ def main() -> None:
     except (MapParserError, SimulationError) as error:
         print(f"{err_color}{error}{reset}")
     except ValidationError as error:
-        if error.errors()[0]["ctx"]:
+        if "ctx" in error.errors()[0]:
             msg: str = error.errors()[0]["ctx"]["error"]
             if (msg.__str__().startswith("Value Error")):
                 msg = msg.removeprefix("Value Error, ")

@@ -8,7 +8,7 @@ def space_time_a_star(
         reservations: ReservationTable,
         heuristic: dict[str, float],
         max_turns: int = 500,
-) -> list[str]:
+) -> list[tuple[str, int]]:
     start = sim_map.start_zone
     goal = sim_map.end_zone
     start_state = (start, 0)
@@ -30,7 +30,7 @@ def space_time_a_star(
             node: tuple[str, int] | None = current
             while node is not None:
                 path.append(node)
-                curr = came_from.get(curr)
+                node = came_from.get(node)
             path.reverse()
             return path
 
@@ -48,7 +48,7 @@ def space_time_a_star(
                 f_score = tentative_g + heuristic.get(curr_zone, 0.0)
                 counter += 1
                 heapq.heappush(open_heap, (f_score, counter, wait_state))
-        for neighbor_zone, conn in sim_map.get_neighbors(current):
+        for neighbor_zone, conn in sim_map.get_neighbors(curr_zone):
             n_name = neighbor_zone.name
             is_restricted = neighbor_zone.type == ZoneType.RESTRICTED
             duration = 2 if is_restricted else 1
@@ -64,10 +64,10 @@ def space_time_a_star(
             next_state = (n_name, arrival_turn)
             tentative_g = g_score[current] + neighbor_zone.type.move_cost
 
-            if tentative_g < g_score.get(n_name, float("inf")):
+            if tentative_g < g_score.get(next_state, float("inf")):
                 came_from[next_state] = current
                 g_score[next_state] = tentative_g
-                f_score = tentative_g + heuristic(n_name, 0.0)
+                f_score = tentative_g + heuristic.get(n_name, 0.0)
                 counter += 1
                 heapq.heappush(open_heap, (f_score, counter, next_state))
     return []

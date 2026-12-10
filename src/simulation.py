@@ -93,13 +93,6 @@ class SimulationEngine:
                     f"Exceded connection capacity {conn.zone_a}-{conn.zone_b}")
 
             if target_zone.type == ZoneType.RESTRICTED:
-                if (zone_occ[target_zone.name] + 1
-                        > target_zone.effective_capacity):
-                    msg = "There is not guaranteed space in the "
-                    raise SimulationError(
-                        msg +
-                        f"restricted destiny  '{target_zone.name}'.")
-
                 conn_occ[conn.canonical_id] += 1
                 conn_label = f"{drone.current_zone}-{target_zone.name}"
                 drone.in_transit_connection = conn_label
