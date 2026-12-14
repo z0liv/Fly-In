@@ -117,7 +117,7 @@ class SimulationEngine:
 
             if target_zone.type == ZoneType.RESTRICTED:
                 conn_occ[conn.canonical_id] += 1
-                conn_label = f"{drone.current_zone}-{target_zone.name}"
+                conn_label = conn.format_output(target_zone.name)
                 drone.in_transit_connection = conn_label
                 drone.target_restricted_zone = target_zone.name
                 drone.turns_remaining = 1
