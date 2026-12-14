@@ -1,4 +1,5 @@
 from src.models import (Connection, Drone, Map, ZoneType)
+from src.colors import (d_colors, reset)
 
 
 class SimulationError(Exception):
@@ -43,6 +44,17 @@ class SimulationEngine:
         raise SimulationError(
             f"Unexistent connection between: '{d_zone}' and '{t_zone}'.")
 
+    def _make_rainbow(self, zone: str) -> str:
+        colors = list(d_colors.values())
+        counter = 0
+        result = ""
+        for char in zone:
+            if counter >= len(colors) - 1:
+                counter = 0
+            result += f"{colors[counter]}{char}"
+            counter += 1
+        return result
+
     def step(self, planned_moves: dict[int, str]) -> list[str]:
         self.turn += 1
         turn_outputs: list[str] = []
@@ -78,7 +90,18 @@ class SimulationEngine:
                 drone.target_restricted_zone = None
                 if target.is_end:
                     drone.delivered = True
-                turn_outputs.append(f"{drone.format_id()}-{target.name}")
+                if target.color:
+                    if target.color == "rainbow":
+                        z_text = self._make_rainbow(target.name)
+                        print(f"\n {z_text} \n")
+                        turn_outputs.append(
+                            f"{drone.format_id()}-{z_text}{reset}")
+                    else:
+                        turn_outputs.append(
+                            f"{drone.format_id()}-" +
+                            f"{d_colors[target.color]}{target.name}{reset}")
+                else:
+                    turn_outputs.append(f"{drone.format_id()}-{target.name}")
                 continue
 
             target_name = planned_moves.get(drone.id)
@@ -109,5 +132,17 @@ class SimulationEngine:
                 drone.current_zone = target_zone.name
                 if target_zone.is_end:
                     drone.delivered = True
-                turn_outputs.append(f"{drone.format_id()}-{target_zone.name}")
+                if target_zone.color:
+                    if target_zone.color == "rainbow":
+                        z_text = self._make_rainbow(target_name)
+                        turn_outputs.append(
+                            f"{drone.format_id()}-{z_text}{reset}")
+                    else:
+                        turn_outputs.append(
+                            f"{drone.format_id()}-" +
+                            f"{d_colors[target_zone.color]}" +
+                            f"{target_zone.name}{reset}")
+                else:
+                    turn_outputs.append(
+                        f"{drone.format_id()}-{target_zone.name}")
         return turn_outputs
