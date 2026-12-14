@@ -1,5 +1,6 @@
 from .models import Map, Connection
 
+
 class ReservationTable:
 
     def __init__(self, sim_map: Map):
@@ -36,9 +37,8 @@ class ReservationTable:
         zone = self.map.zones[zone_name]
         if not (zone.is_start or zone.is_end):
             self.zone_occ[(zone_name, turn)] = (
-                self.zone_occ.get((zone_name, turn), 0) + 1
-            )
-    
+                self.zone_occ.get((zone_name, turn), 0) + 1)
+
     def _add_conn(self, cid: tuple[str, str], turn: int) -> None:
         self.conn_occ[(cid, turn)] = self.conn_occ.get((cid, turn), 0) + 1
 

@@ -23,12 +23,12 @@ class Map(BaseModel):
             raise ValueError("Missing start_hub definition.")
         if len(starts) != 1:
             prefix = f"Error on line: {starts[1].l_index}. \nDuplicated"
-            raise ValueError(prefix + f" start_hub got: {len(starts)}.")
+            raise ValueError(prefix + " start_hub.")
         if len(ends) == 0:
             raise ValueError("Missing end_hub definition.")
         if len(ends) != 1:
             prefix = f"Error on line: {ends[1].l_index}. \nDuplicated"
-            raise ValueError(prefix + f" end_hub got: {len(ends)}.")
+            raise ValueError(prefix + " end_hub.")
 
         self.start_zone = starts[0].name
         self.end_zone = ends[0].name
@@ -48,7 +48,7 @@ class Map(BaseModel):
                 msg = "Duplicated connection"
                 prefix = f"Error on line: {conn.l_index}.\n"
                 raise ValueError(
-                    prefix + msg + f": {conn.zone_a}-{conn.zone_b}")
+                    prefix + msg + f": {conn.zone_a}-{conn.zone_b}.")
 
             seen_connections.add(cid)
 

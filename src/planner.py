@@ -2,6 +2,7 @@ from .reservation_table import ReservationTable
 from .a_star import compute_reverse_heuristic, space_time_a_star
 from .models import Map, Drone
 
+
 class SpaceTimePlanner:
 
     def __init__(self, sim_map: Map):

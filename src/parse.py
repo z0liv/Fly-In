@@ -32,11 +32,20 @@ def unpack_metadata(raw_meta: str, l_index: int) -> dict[str, Any]:
         key, value = token.split("=", 1)
         if not key or not value:
             raise MapParserError(
-                l_index, f"Key or value empty in '{token}'")
+                l_index, f"Key or value empty in '{token}'.")
+        if key == "max_drones" or key == "max_link_capacity":
+            if not value.isdigit():
+                raise MapParserError(
+                    l_index,
+                    f"{key} should be a valid integet, got: '{token}'.")
         if key in parsed:
             raise MapParserError(
-                l_index, f"Duplicated tag '{key}' en metadata")
+                l_index, f"Duplicated tag '{key}' en metadata.")
         parsed[key] = value
+    diff = parsed.keys() - base.keys()
+    if diff:
+        raise MapParserError(
+            l_index, f"Unknown tag {diff.__str__()[1:-1]} en metadata.")
     for key, value in parsed.items():
         base[key] = value
     return base
@@ -49,10 +58,10 @@ def parse_nb_drones(line: str, l_index: int) -> int:
         i_value = int(value.strip())
     except ValueError:
         raise MapParserError(
-            l_index, msg + f" got: '{value.strip()}'")
+            l_index, msg + f" got: '{value.strip()}'.")
     if i_value < 1:
         raise MapParserError(
-            l_index, msg + f" got: '{value.strip()}'")
+            l_index, msg + f" got: '{value.strip()}'.")
     return int(i_value)
 
 
@@ -131,13 +140,15 @@ def parse_zones(line: str, l_index: int) -> Zone:
         err = error.errors()[0]
         field = err["loc"][0]
         msg = err["msg"].removeprefix("Value error, ")
+        if not msg.endswith("."):
+            msg = msg + "."
         if field == "type":
             field = "zone"
         raise MapParserError(
             l_index, f"Invalid '{field}': {msg}")
     except ValueError as e:
         error_split = e.__str__().split(" ")
-        inner: str
+        inner: str = ""
         for string in error_split:
             if (string.startswith("'") and string.endswith("'")):
                 inner = string
@@ -168,6 +179,11 @@ def parse_connections(line: str, l_index: int) -> Connection:
             raise MapParserError(
                 l_index, f"Invalid syntax in: '{line}'." +
                 " Metadata is empty.")
+        if not d_meta["max_link_capacity"].isdigit():
+            raise MapParserError(
+                l_index,
+                "max_link_capacity should be a valid integer," +
+                f" got: '{d_meta['max_link_capacity']}'.")
         conn = Connection(
             zone_a=zone_a.strip(),
             zone_b=zone_b.strip(),
@@ -227,5 +243,5 @@ def parse_map(filename: str) -> Map:
     if nb_drones is None:
         raise MapParserError(
             0,
-            "Empty file or it doesn't have nb_drones definition.")
+            "Empty file.")
     return Map(nb_drones=nb_drones, zones=zones, connections=connections)
