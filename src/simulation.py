@@ -1,5 +1,5 @@
-from src.models import (Connection, Drone, Map, ZoneType)
-from src.colors import (d_colors, reset)
+from src.models import (Connection, Drone, Map, ZoneType, Zone)
+from src.colors import Color
 
 
 class SimulationError(Exception):
@@ -14,6 +14,7 @@ class SimulationEngine:
             Drone(id=i, current_zone=sim_map.start_zone)
             for i in range(1, sim_map.nb_drones + 1)
         ]
+        self.color = Color()
 
     @property
     def has_finished(self) -> bool:
@@ -43,17 +44,6 @@ class SimulationEngine:
                 return conn
         raise SimulationError(
             f"Unexistent connection between: '{d_zone}' and '{t_zone}'.")
-
-    def _make_rainbow(self, zone: str) -> str:
-        colors = list(d_colors.values())
-        counter = 0
-        result = ""
-        for char in zone:
-            if counter >= len(colors) - 1:
-                counter = 0
-            result += f"{colors[counter]}{char}"
-            counter += 1
-        return result
 
     def step(self, planned_moves: dict[int, str]) -> list[str]:
         self.turn += 1
@@ -91,17 +81,12 @@ class SimulationEngine:
                 if target.is_end:
                     drone.delivered = True
                 if target.color:
-                    if target.color == "rainbow":
-                        z_text = self._make_rainbow(target.name)
-                        print(f"\n {z_text} \n")
-                        turn_outputs.append(
-                            f"{drone.format_id()}-{z_text}{reset}")
-                    else:
-                        turn_outputs.append(
-                            f"{drone.format_id()}-" +
-                            f"{d_colors[target.color]}{target.name}{reset}")
+                    turn = self.color.colorize(target.name, target.color)
+                    turn_outputs.append(f"{drone.format_id()}-{turn}")
                 else:
-                    turn_outputs.append(f"{drone.format_id()}-{target.name}")
+                    turn = self.color.colorize(
+                        target.name, target.color, False)
+                    turn_outputs.append(f"{drone.format_id()}-{turn}")
                 continue
 
             target_name = planned_moves.get(drone.id)
@@ -118,10 +103,18 @@ class SimulationEngine:
             if target_zone.type == ZoneType.RESTRICTED:
                 conn_occ[conn.canonical_id] += 1
                 conn_label = conn.format_output(target_zone.name)
+                origin = (conn.zone_b if target_zone.name == conn.zone_a
+                          else conn.zone_a)
+                z_origin: Zone | None = self.map.zones.get(origin)
+                if not z_origin:
+                    raise SimulationError(f"Zone {origin} not found.")
+                z1, z2 = conn_label.split("-")
+                z1 = self.color.colorize(z1, z_origin.color)
+                z2 = self.color.colorize(z2, target_zone.color)
                 drone.in_transit_connection = conn_label
                 drone.target_restricted_zone = target_zone.name
                 drone.turns_remaining = 1
-                turn_outputs.append(f"{drone.format_id()}-{conn_label}")
+                turn_outputs.append(f"{drone.format_id()}-{z1}-{z2}")
             else:
                 if (zone_occ[target_zone.name] + 1 >
                         target_zone.effective_capacity):
@@ -133,16 +126,11 @@ class SimulationEngine:
                 if target_zone.is_end:
                     drone.delivered = True
                 if target_zone.color:
-                    if target_zone.color == "rainbow":
-                        z_text = self._make_rainbow(target_name)
-                        turn_outputs.append(
-                            f"{drone.format_id()}-{z_text}{reset}")
-                    else:
-                        turn_outputs.append(
-                            f"{drone.format_id()}-" +
-                            f"{d_colors[target_zone.color]}" +
-                            f"{target_zone.name}{reset}")
+                    turn = self.color.colorize(
+                        target_zone.name, target_zone.color)
+                    turn_outputs.append(f"{drone.format_id()}-{turn}")
                 else:
-                    turn_outputs.append(
-                        f"{drone.format_id()}-{target_zone.name}")
+                    turn = self.color.colorize(
+                        target_zone.name, target_zone.color, False)
+                    turn_outputs.append(f"{drone.format_id()}-{turn}")
         return turn_outputs

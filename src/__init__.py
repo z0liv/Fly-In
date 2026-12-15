@@ -1,9 +1,8 @@
 from .parse import parse_map
-from .colors import (err_color, reset)
+from .colors import Color
 from .simulation import SimulationEngine
 
 __all__ = [
     "parse_map",
-    "err_color",
-    "reset",
+    "Color",
     "SimulationEngine"]

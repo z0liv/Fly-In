@@ -1,6 +1,6 @@
 import sys
 from pydantic import ValidationError
-from src import err_color, reset
+from src import Color
 from src.planner import SpaceTimePlanner
 from src.parse import parse_map, MapParserError
 from src.models import Zone
@@ -8,12 +8,16 @@ from src.simulation import SimulationEngine, SimulationError
 
 
 def main() -> None:
-    filename = sys.argv[1]
     try:
+        if len(sys.argv) != 2:
+            print("Usage: python3 main.py map.txt")
+            return
+        filename = sys.argv[1]
         sim_map = parse_map(filename)
         solution: list[Zone] = sim_map.solve_map_bfs()
         if not solution:
-            print(f"{err_color}Error: Map has no valid path to end.{reset}")
+            print(f"{Color.ERR_COLOR}Error: Map has no valid path" +
+                  f"to end.{Color.RESET}")
             return
         engine = SimulationEngine(sim_map)
         planner = SpaceTimePlanner(sim_map)
@@ -23,21 +27,21 @@ def main() -> None:
             if turn_output:
                 print(" ".join(turn_output))
     except (MapParserError, SimulationError) as error:
-        print(f"{err_color}{error}{reset}")
+        print(f"{Color.ERR_COLOR}{error}{Color.RESET}")
     except ValidationError as error:
         if "ctx" in error.errors()[0]:
             msg: str = error.errors()[0]["ctx"]["error"]
             if (msg.__str__().startswith("Value Error")):
                 msg = msg.removeprefix("Value Error, ")
-                print(f"{err_color}{msg}{reset}")
+                print(f"{Color.ERR_COLOR}{msg}{Color.RESET}")
             else:
                 msg = error.errors()[0]["ctx"]["error"]
-                print(f"{err_color}{msg}{reset}")
+                print(f"{Color.ERR_COLOR}{msg}{Color.RESET}")
         else:
             msg = error.errors()[0]["msg"]
-            print(f"{err_color}{msg}{reset}")
-    except (Exception, ValueError) as error:
-        print(f"{err_color}{error}{reset}")
+            print(f"{Color.ERR_COLOR}{msg}{Color.RESET}")
+    except (ValueError) as error:
+        print(f"{Color.ERR_COLOR}{error}{Color.RESET}")
 
 
 if __name__ == "__main__":
