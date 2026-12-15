@@ -40,7 +40,7 @@ def main() -> None:
         else:
             msg = error.errors()[0]["msg"]
             print(f"{Color.ERR_COLOR}{msg}{Color.RESET}")
-    except (ValueError, Exception) as error:
+    except Exception as error:
         print(f"{Color.ERR_COLOR}{error}{Color.RESET}")
 
 

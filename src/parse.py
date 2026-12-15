@@ -133,6 +133,8 @@ class Parser:
                 "at the end or there is more text after.")
         raw_metadata = f"[{rest}"
         data = base.split()
+        if len(data) != 3:
+            raise MapParserError(l_index, f"Invalid zone syntax in: '{line}'.")
         return (data, raw_metadata)
 
     def _parse_zones(self, line: str, l_index: int) -> Zone:
@@ -172,6 +174,10 @@ class Parser:
                         color=d_meta["color"])
                 return zone
             else:
+                if len(data.strip().split()) != 3:
+                    raise MapParserError(
+                        l_index,
+                        f"Invalid zone syntax in: '{line}'.")
                 name, x_str, y_str = data.strip().split()
                 i_x = int(x_str.strip())
                 i_y = int(y_str.strip())
