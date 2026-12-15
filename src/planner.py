@@ -5,7 +5,7 @@ from .models import Map, Drone
 
 class SpaceTimePlanner:
 
-    def __init__(self, sim_map: Map):
+    def __init__(self, sim_map: Map) -> None:
         self.map = sim_map
         self.trajectories: dict[int, list[tuple[str, int]]] = {}
         self._build_all_plans()

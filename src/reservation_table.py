@@ -3,7 +3,7 @@ from .models import Map, Connection
 
 class ReservationTable:
 
-    def __init__(self, sim_map: Map):
+    def __init__(self, sim_map: Map) -> None:
         self.map = sim_map
         self.zone_occ: dict[tuple[str, int], int] = {}
         self.conn_occ: dict[tuple[tuple[str, str], int], int] = {}

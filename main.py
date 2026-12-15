@@ -16,7 +16,7 @@ def main() -> None:
         sim_map = parse_map(filename)
         solution: list[Zone] = sim_map.solve_map_bfs()
         if not solution:
-            print(f"{Color.ERR_COLOR}Error: Map has no valid path" +
+            print(f"{Color.ERR_COLOR}Error: Map has no valid path " +
                   f"to end.{Color.RESET}")
             return
         engine = SimulationEngine(sim_map)

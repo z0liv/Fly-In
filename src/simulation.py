@@ -16,7 +16,8 @@ class SimulationEngine:
         ]
         self.color = Color()
         self.use_colors: bool = (
-            self.color.should_use_colors() if use_colors is None else use_colors
+            self.color.should_use_colors() if use_colors is None
+            else use_colors
         )
 
     @property
@@ -84,7 +85,8 @@ class SimulationEngine:
                 if target.is_end:
                     drone.delivered = True
                 if target.color:
-                    turn = self.color.colorize(target.name, target.color, self.use_colors)
+                    turn = self.color.colorize(
+                        target.name, target.color, self.use_colors)
                     turn_outputs.append(f"{drone.format_id()}-{turn}")
                 else:
                     turn = self.color.colorize(
@@ -113,7 +115,8 @@ class SimulationEngine:
                     raise SimulationError(f"Zone {origin} not found.")
                 z1, z2 = conn_label.split("-")
                 z1 = self.color.colorize(z1, z_origin.color, self.use_colors)
-                z2 = self.color.colorize(z2, target_zone.color, self.use_colors)
+                z2 = self.color.colorize(
+                    z2, target_zone.color, self.use_colors)
                 drone.in_transit_connection = conn_label
                 drone.target_restricted_zone = target_zone.name
                 drone.turns_remaining = 1

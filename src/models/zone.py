@@ -1,7 +1,6 @@
 from enum import Enum
 from pydantic import (
-    BaseModel, Field, field_validator, ConfigDict,
-    ValidationInfo)
+    BaseModel, Field, field_validator, ConfigDict)
 
 
 class ZoneType(Enum):

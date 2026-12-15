@@ -1,5 +1,6 @@
 import sys
 
+
 class Color:
     RESET = "\033[0m"
     ERR_COLOR = "\033[1;38;5;1m"

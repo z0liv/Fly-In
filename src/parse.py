@@ -8,7 +8,7 @@ class MapParserError(Exception):
         super().__init__(f"Error in line {line}:\n{message}")
 
 
-def unpack_metadata(raw_meta: str, l_index: int) -> dict[str, Any]:
+def unpack_zone_metadata(raw_meta: str, l_index: int) -> dict[str, Any]:
     raw_meta = raw_meta.strip()
     if not raw_meta:
         return {}
@@ -22,7 +22,7 @@ def unpack_metadata(raw_meta: str, l_index: int) -> dict[str, Any]:
         return {}
 
     base: dict[str, Any] = {"color": None, "max_drones": "1",
-                            "zone": "normal", "max_link_capacity": "1"}
+                            "zone": "normal"}
     parsed: dict[str, str] = {}
     for token in inner.split():
         if "=" not in token:
@@ -33,7 +33,49 @@ def unpack_metadata(raw_meta: str, l_index: int) -> dict[str, Any]:
         if not key or not value:
             raise MapParserError(
                 l_index, f"Key or value empty in '{token}'.")
-        if key == "max_drones" or key == "max_link_capacity":
+        if key == "max_drones":
+            if not value.isdigit():
+                raise MapParserError(
+                    l_index,
+                    f"{key} should be a valid integet, got: '{token}'.")
+        if key in parsed:
+            raise MapParserError(
+                l_index, f"Duplicated tag '{key}' en metadata.")
+        parsed[key] = value
+    diff = parsed.keys() - base.keys()
+    if diff:
+        raise MapParserError(
+            l_index, f"Unknown tag {diff.__str__()[1:-1]} en metadata.")
+    for key, value in parsed.items():
+        base[key] = value
+    return base
+
+
+def unpack_conn_metadata(raw_meta: str, l_index: int) -> dict[str, Any]:
+    raw_meta = raw_meta.strip()
+    if not raw_meta:
+        return {}
+
+    if not (raw_meta.startswith("[") and raw_meta.endswith("]")):
+        raise MapParserError(
+            l_index, f"Malformed metadata (missing brackets): '{raw_meta}'.")
+
+    inner = raw_meta[1:-1].strip()
+    if not inner:
+        return {}
+
+    base: dict[str, Any] = {"max_link_capacity": "1"}
+    parsed: dict[str, str] = {}
+    for token in inner.split():
+        if "=" not in token:
+            raise MapParserError(
+                l_index,
+                f"Invalid tag '{token}', expected 'key=value' syntax.")
+        key, value = token.split("=", 1)
+        if not key or not value:
+            raise MapParserError(
+                l_index, f"Key or value empty in '{token}'.")
+        if key == "max_link_capacity":
             if not value.isdigit():
                 raise MapParserError(
                     l_index,
@@ -94,7 +136,7 @@ def parse_zones(line: str, l_index: int) -> Zone:
         if "[" in data:
             data_lst, metadata = format_metadata(l_index, data.strip())
             name, x_str, y_str = data_lst
-            d_meta = unpack_metadata(metadata, l_index)
+            d_meta = unpack_zone_metadata(metadata, l_index)
             if not d_meta:
                 raise MapParserError(
                         l_index, f"Invalid syntax in: '{line}'." +
@@ -121,7 +163,7 @@ def parse_zones(line: str, l_index: int) -> Zone:
                     color=d_meta["color"])
             return zone
         else:
-            name, x_str, y_str = data.strip().split(" ")
+            name, x_str, y_str = data.strip().split()
             i_x = int(x_str.strip())
             i_y = int(y_str.strip())
             if key == "start_hub":
@@ -164,38 +206,41 @@ def parse_connections(line: str, l_index: int) -> Connection:
         raise MapParserError(l_index, f"Invalid syntax in: '{line}'." +
                              "\nLines can't contain more than one ':'.")
     _, data = line.split(":")
-    if "[" in data:
-        if len(data.split("-")) != 2:
-            msg = "\nConnection lines can't contain more than one '-'.\n"
-            suffix = ("Due to connection syntax and" +
-                      " metadata values should be positive integers " +
-                      "greater than cero.")
-            raise MapParserError(l_index, f"Invalid syntax in: '{line}'." +
-                                 msg + suffix)
-        zone_a, zone_b = data.split("-")
-        zone_b, metadata = zone_b.strip().split(" ")
-        d_meta = unpack_metadata(metadata, l_index)
-        if not d_meta:
-            raise MapParserError(
-                l_index, f"Invalid syntax in: '{line}'." +
-                " Metadata is empty.")
-        if not d_meta["max_link_capacity"].isdigit():
+    tokens, metadata = format_metadata(l_index, data.strip())
+    if len(tokens) != 1 or tokens[0].count("-") != 1:
+        raise MapParserError(
+            l_index,
+            f"Invalid syntax in: '{line}'. Expected '<zone_a>-<zone_b>'."
+        )
+    zone_a, zone_b = tokens[0].split("-")
+
+    if metadata:
+        inner = metadata[1:-1].strip()
+        if not inner:
             raise MapParserError(
                 l_index,
-                "max_link_capacity should be a valid integer," +
-                f" got: '{d_meta['max_link_capacity']}'.")
-        conn = Connection(
+                f"Invalid syntax in: '{line}'. Metadata is empty."
+            )
+        for token in inner.split():
+            tag_key = token.split("=", 1)[0]
+            if tag_key != "max_link_capacity":
+                raise MapParserError(
+                    l_index,
+                    f"Invalid metadata tag '{tag_key}'" +
+                    f" for connection in: '{line}'."
+                )
+        d_meta = unpack_conn_metadata(metadata, l_index)
+        return Connection(
             zone_a=zone_a.strip(),
             zone_b=zone_b.strip(),
             l_index=l_index,
-            max_link_capacity=d_meta["max_link_capacity"])
-        return conn
-    else:
-        zone_a, zone_b = data.split("-")
-        conn = Connection(
-            zone_a=zone_a.strip(), zone_b=zone_b.strip(),
-            l_index=l_index)
-        return conn
+            max_link_capacity=d_meta["max_link_capacity"]
+        )
+    return Connection(
+        zone_a=zone_a.strip(),
+        zone_b=zone_b.strip(),
+        l_index=l_index
+    )
 
 
 def parse_map(filename: str) -> Map:
