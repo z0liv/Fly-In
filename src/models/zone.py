@@ -35,7 +35,7 @@ class Zone(BaseModel):
 
     @field_validator("name")
     @classmethod
-    def validate_name(cls, n: str, info: ValidationInfo) -> str:
+    def validate_name(cls, n: str) -> str:
         if not n or "-" in n or " " in n:
             suffix: str = "Can't contain dashes or whitespaces."
             raise ValueError(f"zone name '{n}'.\n" + suffix)

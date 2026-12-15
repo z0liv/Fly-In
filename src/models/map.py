@@ -7,7 +7,6 @@ class Map(BaseModel):
     nb_drones: int = Field(ge=1)
     zones: dict[str, Zone] = Field(default_factory=dict)
     connections: list[Connection] = Field(default_factory=list)
-    l_index: int = Field(default=0)
     start_zone: str = ""
     end_zone: str = ""
     is_solvable: bool = False
