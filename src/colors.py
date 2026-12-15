@@ -45,5 +45,5 @@ class Color:
             return text
         if color_name == "rainbow":
             return self.make_rainbow(text) + self.RESET
-        code = self.COLOR_MAP.get(color_name.lower(), "default")
+        code = self.COLOR_MAP.get(color_name.lower(), self.RESET)
         return f"{code}{text}{self.RESET}"

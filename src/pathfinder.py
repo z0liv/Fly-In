@@ -77,7 +77,6 @@ class Pathfinder():
                     heapq.heappush(open_heap, (f_score, counter, next_state))
         return []
 
-
     def compute_reverse_heuristic(self) -> dict[str, float]:
         end = self.sim_map.end_zone
         dist: dict[str, float] = {end: 0.0}
@@ -87,9 +86,7 @@ class Pathfinder():
             curr_cost, curr_zone_name = heapq.heappop(heap)
             if curr_cost > dist.get(curr_zone_name, float("inf")):
                 continue
-            enter_cost = float(
-                int(round(self.sim_map.zones[curr_zone_name].type.move_cost))
-            )
+            enter_cost = self.sim_map.zones[curr_zone_name].type.move_cost
             for neighbor_zone, _ in self.sim_map.get_neighbors(curr_zone_name):
                 n_name = neighbor_zone.name
                 new_cost = curr_cost + enter_cost

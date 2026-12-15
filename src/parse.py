@@ -99,6 +99,9 @@ class Parser:
         return base
 
     def _parse_nb_drones(self, line: str, l_index: int) -> int:
+        if len(line.split(":")) != 2:
+            raise MapParserError(l_index, f"Invalid syntax in: '{line}'." +
+                                 " Lines can't contain more than one ':'.")
         _, value = line.split(":")
         msg = "nb_drones should be a positive integer greater than 0."
         try:
