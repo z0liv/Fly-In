@@ -1,8 +1,7 @@
 import sys
 from pydantic import ValidationError
-from src import Color
+from src import Color, Parser, MapParserError
 from src.planner import SpaceTimePlanner
-from src.parse import parse_map, MapParserError
 from src.models import Zone
 from src.simulation import SimulationEngine, SimulationError
 
@@ -13,7 +12,8 @@ def main() -> None:
             print("Usage: python3 main.py map.txt")
             return
         filename = sys.argv[1]
-        sim_map = parse_map(filename)
+        parser = Parser()
+        sim_map = parser.parse_map(filename)
         solution: list[Zone] = sim_map.solve_map_bfs()
         if not solution:
             print(f"{Color.ERR_COLOR}Error: Map has no valid path " +
