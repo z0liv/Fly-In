@@ -1,4 +1,5 @@
 """Data model representing a bidirectional connection between two zones."""
+
 from pydantic import (BaseModel, Field, model_validator, ConfigDict)
 
 

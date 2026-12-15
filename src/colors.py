@@ -1,7 +1,17 @@
+"""ANSI terminal color utilities for formatting simulation output."""
+
 import sys
 
 
 class Color:
+    """Manages ANSI escape codes and text colorization for terminal output.
+
+    Attributes:
+        RESET: ANSI sequence to reset terminal formatting to default.
+        ERR_COLOR: ANSI sequence for bold red error messages.
+        COLOR_MAP: Mapping of color names to their corresponding ANSI
+            escape codes.
+    """
     RESET = "\033[0m"
     ERR_COLOR = "\033[1;38;5;1m"
 
@@ -25,9 +35,24 @@ class Color:
     }
 
     def should_use_colors(self) -> bool:
+        """Determines whether ANSI colors should be enabled for stdout.
+
+        Returns:
+            True if standard output is connected to an interactive
+            terminal (TTY), False otherwise.
+        """
         return sys.stdout.isatty()
 
     def make_rainbow(self, zone: str) -> str:
+        """Applies a cycling multi-color ANSI effect to each character.
+
+        Args:
+            zone: Text string to format with rainbow colors.
+
+        Returns:
+            The input string with alternating ANSI color codes
+            prepended to each character (without trailing reset).
+        """
         colors = list(self.COLOR_MAP.values())
         counter = 0
         result = ""
@@ -41,9 +66,21 @@ class Color:
     def colorize(
             self, text: str, color_name: str | None, enabled: bool = True
     ) -> str:
+        """Wraps text in the ANSI escape sequence matching `color_name`.
+
+        Args:
+            text: String content to be colorized.
+            color_name: Name of the color from `COLOR_MAP` or `'rainbow'`.
+                If None or unrecognized, defaults to reset/plain formatting.
+            enabled: Whether color output is active.
+
+        Returns:
+            The ANSI-formatted string if `enabled` and `color_name` are
+            set, or the unmodified `text` otherwise.
+        """
         if not enabled or not color_name:
             return text
-        if color_name == "rainbow":
+        if color_name.lower() == "rainbow":
             return self.make_rainbow(text) + self.RESET
         code = self.COLOR_MAP.get(color_name.lower(), self.RESET)
         return f"{code}{text}{self.RESET}"

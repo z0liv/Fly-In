@@ -1,4 +1,5 @@
 """Data model representing the simulation map graph and pathfinding helpers."""
+
 from . import Zone, ZoneType, Connection
 from collections import deque
 from pydantic import (BaseModel, Field, model_validator)

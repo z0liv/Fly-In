@@ -1,4 +1,5 @@
 """Data models representing map zones and their traversal types."""
+
 from enum import Enum
 from pydantic import (
     BaseModel, Field, field_validator, ConfigDict)

@@ -1,3 +1,5 @@
+"""Entry point for the Fly-in drone routing simulation."""
+
 import sys
 from pydantic import ValidationError
 from src import Color, Parser, MapParserError
@@ -7,6 +9,14 @@ from src.simulation import SimulationEngine, SimulationError
 
 
 def main() -> None:
+    """Parses the map file, plans trajectories, and runs the simulation.
+
+    Validates command-line arguments, checks basic map solvability via
+    Breadth-First Search, precomputes conflict-free trajectories using
+    space-time A*, and prints each turn's drone movements to stdout.
+    Catches parsing, validation, and runtime errors to display formatted
+    error messages.
+    """
     try:
         if len(sys.argv) != 2:
             print("Usage: python3 main.py map.txt")

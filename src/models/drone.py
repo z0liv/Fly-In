@@ -1,4 +1,5 @@
 """Data model representing an autonomous drone in the simulation."""
+
 from pydantic import BaseModel, Field
 
 

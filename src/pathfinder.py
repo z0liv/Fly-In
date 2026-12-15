@@ -1,11 +1,30 @@
+"""Space-time A* pathfinding algorithm and heuristic utilities."""
+
 import heapq
 from .reservation_table import ReservationTable
 from .models import Map, ZoneType
 
 
-class Pathfinder():
+class Pathfinder:
+    """Computes conflict-free drone trajectories in space-time.
 
+    Uses a space-time A* search over `(zone, turn)` states guided by a
+    reverse Dijkstra heuristic and a reservation table to avoid collisions
+    and capacity bottlenecks.
+
+    Attributes:
+        sim_map: Validated simulation map containing zones and links.
+        reservations: Shared reservation table tracking future zone and
+            connection occupancy across turns.
+    """
     def __init__(self, map: Map, reservations: ReservationTable) -> None:
+        """Initializes the pathfinder with a map and reservation table.
+
+        Args:
+            map: Simulation map defining graph topology and capacities.
+            reservations: Reservation table storing previously planned
+                drone trajectories.
+        """
         self.sim_map = map
         self.reservations = reservations
 
@@ -14,6 +33,22 @@ class Pathfinder():
             heuristic: dict[str, float],
             max_turns: int = 500,
     ) -> list[tuple[str, int]]:
+        """Finds an optimal `(zone, turn)` path avoiding reserved states.
+
+        Evaluates both waiting in place (`turn + 1`) and moving to
+        accessible neighbors (`turn + 1` or `turn + 2` for restricted
+        zones) while respecting zone and link capacity limits.
+
+        Args:
+            heuristic: Precomputed minimum cost-to-goal from each zone.
+            max_turns: Maximum simulation turn horizon to explore before
+                aborting the search.
+
+        Returns:
+            An ordered list of `(zone_name, turn)` states from
+            `start_zone` to `end_zone`, or an empty list if no valid
+            trajectory exists within `max_turns`.
+        """
         start = self.sim_map.start_zone
         goal = self.sim_map.end_zone
         start_state = (start, 0)
@@ -78,6 +113,15 @@ class Pathfinder():
         return []
 
     def compute_reverse_heuristic(self) -> dict[str, float]:
+        """Computes the minimum unobstructed cost from every zone to goal.
+
+        Runs a reverse Dijkstra search starting from `end_zone` so that
+        the resulting distances serve as an admissible heuristic for A*.
+
+        Returns:
+            Mapping of each reachable zone name to its minimum traversal
+            cost to `end_zone`.
+        """
         end = self.sim_map.end_zone
         dist: dict[str, float] = {end: 0.0}
         heap: list[tuple[float, str]] = [(0.0, end)]

@@ -1,17 +1,46 @@
+"""Map file parser and syntax validator for the Fly-in simulation."""
+
 from pydantic import ValidationError
 from typing import Any
 from .models import Zone, Connection, Map
 
 
 class MapParserError(Exception):
+    """Exception raised when a map file contains syntax or semantic errors."""
     def __init__(self, line: int, message: str) -> None:
+        """Initializes the parser error with line context.
+
+        Args:
+            line: Line number in the map file where the error occurred
+                (0 if file-level).
+            message: Human-readable description of the parsing error.
+        """
         super().__init__(f"Error in line {line}:\n{message}")
 
 
 class Parser:
+    """Parses and validates map configuration files into a `Map` model."""
     def _unpack_zone_metadata(
             self, raw_meta: str, l_index: int
     ) -> dict[str, Any]:
+        """Extracts and validates bracketed metadata tags for a zone line.
+
+        Supports `color`, `max_drones`, and `zone` tags, applying default
+        values when optional tags are omitted.
+
+        Args:
+            raw_meta: Raw bracketed metadata string (e.g., '[color=red]').
+            l_index: Current line number for error reporting.
+
+        Returns:
+            Dictionary containing normalized zone metadata keys and values,
+            or an empty dictionary if `raw_meta` is blank.
+
+        Raises:
+            MapParserError: If brackets are malformed, tags lack `key=value`
+                syntax, values are empty or invalid, or unknown/duplicate
+                tags are present.
+        """
         raw_meta = raw_meta.strip()
         if not raw_meta:
             return {}
@@ -57,6 +86,23 @@ class Parser:
     def _unpack_conn_metadata(
             self, raw_meta: str, l_index: int
     ) -> dict[str, Any]:
+        """Extracts and validates bracketed metadata tags for a connection.
+
+        Only allows the `max_link_capacity` tag and defaults it to `'1'`.
+
+        Args:
+            raw_meta: Raw bracketed metadata string for the connection.
+            l_index: Current line number for error reporting.
+
+        Returns:
+            Dictionary with the `max_link_capacity` setting, or an empty
+            dictionary if `raw_meta` is blank.
+
+        Raises:
+            MapParserError: If brackets are malformed, syntax is invalid,
+                `max_link_capacity` is not numeric, or unsupported/duplicate
+                tags are supplied.
+        """
         raw_meta = raw_meta.strip()
         if not raw_meta:
             return {}
@@ -99,6 +145,19 @@ class Parser:
         return base
 
     def _parse_nb_drones(self, line: str, l_index: int) -> int:
+        """Parses the initial `nb_drones: <count>` directive.
+
+        Args:
+            line: Stripped line containing the drone count definition.
+            l_index: Current line number for error reporting.
+
+        Returns:
+            Positive integer representing the total number of drones.
+
+        Raises:
+            MapParserError: If the line syntax is malformed or the drone
+                count is not an integer greater than zero.
+        """
         if len(line.split(":")) != 2:
             raise MapParserError(l_index, f"Invalid syntax in: '{line}'." +
                                  " Lines can't contain more than one ':'.")
@@ -117,6 +176,21 @@ class Parser:
     def _format_metadata(
             self, l_index: int, line: str
     ) -> tuple[list[str], str]:
+        """Splits a zone definition into positional tokens and metadata.
+
+        Args:
+            l_index: Current line number for error reporting.
+            line: Right-hand side of a zone line after the colon (`:`).
+
+        Returns:
+            A 2-tuple `(data, raw_metadata)` where `data` is the list of
+            positional tokens `[name, x, y]` and `raw_metadata` is the
+            bracketed metadata string (or empty string if absent).
+
+        Raises:
+            MapParserError: If brackets are unmatched, trailing text exists
+                after `]`, or positional tokens do not match 3 elements.
+        """
         base, bracket, rest = line.partition("[")
 
         if not bracket:
@@ -133,11 +207,27 @@ class Parser:
                 "at the end or there is more text after.")
         raw_metadata = f"[{rest}"
         data = base.split()
-        if len(data) != 3:
-            raise MapParserError(l_index, f"Invalid zone syntax in: '{line}'.")
         return (data, raw_metadata)
 
     def _parse_zones(self, line: str, l_index: int) -> Zone:
+        """Parses a hub definition line into a validated `Zone` model.
+
+        Handles `start_hub`, `end_hub`, and standard `hub` directives,
+        extracting coordinates and optional bracketed metadata.
+
+        Args:
+            line: Stripped map line defining a zone.
+            l_index: Current line number for error reporting.
+
+        Returns:
+            A validated `Zone` instance populated with coordinates and
+            metadata.
+
+        Raises:
+            MapParserError: If the line syntax is malformed, coordinates
+                are not valid integers, metadata is empty, or Pydantic
+                model validation fails.
+        """
         if len(line.split(":")) != 2:
             raise MapParserError(l_index, f"Invalid syntax in: '{line}'." +
                                  " Lines can't contain more than one ':'.")
@@ -146,6 +236,9 @@ class Parser:
             if "[" in data:
                 data_lst, metadata = self._format_metadata(
                     l_index, data.strip())
+                if len(data_lst) != 3:
+                    raise MapParserError(
+                        l_index, f"Invalid zone syntax in: '{line}'.")
                 name, x_str, y_str = data_lst
                 d_meta = self._unpack_zone_metadata(metadata, l_index)
                 if not d_meta:
@@ -217,6 +310,23 @@ class Parser:
             raise MapParserError(l_index, msg)
 
     def _parse_connections(self, line: str, l_index: int) -> Connection:
+        """Parses a connection line into a validated `Connection` model.
+
+        Extracts the two endpoint zone names and optional
+        `max_link_capacity` metadata.
+
+        Args:
+            line: Stripped map line defining a connection.
+            l_index: Current line number for error reporting.
+
+        Returns:
+            A validated `Connection` instance linking two zones.
+
+        Raises:
+            MapParserError: If the line lacks a valid `<zone_a>-<zone_b>`
+                pair, contains multiple colons, or includes empty or
+                unsupported metadata tags.
+        """
         if len(line.split(":")) != 2:
             raise MapParserError(l_index, f"Invalid syntax in: '{line}'." +
                                  "\nLines can't contain more than one ':'.")
@@ -258,6 +368,22 @@ class Parser:
         )
 
     def parse_map(self, filename: str) -> Map:
+        """Reads and parses a map configuration file into a `Map` object.
+
+        Skips blank lines and comments (`#`), enforces that `nb_drones`
+        appears first, and validates all zone and connection definitions.
+
+        Args:
+            filename: Path to the map file to read.
+
+        Returns:
+            A fully constructed and graph-validated `Map` instance.
+
+        Raises:
+            MapParserError: If the file cannot be opened, is empty, has
+                an invalid directive order, defines duplicate zones, or
+                references undefined zones in a connection.
+        """
         nb_drones: int | None = None
         zones: dict[str, Zone] = {}
         connections: list[Connection] = []
