@@ -7,7 +7,7 @@ class SimulationError(Exception):
 
 
 class SimulationEngine:
-    def __init__(self, sim_map: Map) -> None:
+    def __init__(self, sim_map: Map, use_colors: bool | None = None) -> None:
         self.map: Map = sim_map
         self.turn: int = 0
         self.drones: list[Drone] = [
@@ -15,6 +15,9 @@ class SimulationEngine:
             for i in range(1, sim_map.nb_drones + 1)
         ]
         self.color = Color()
+        self.use_colors: bool = (
+            self.color.should_use_colors() if use_colors is None else use_colors
+        )
 
     @property
     def has_finished(self) -> bool:
@@ -81,11 +84,11 @@ class SimulationEngine:
                 if target.is_end:
                     drone.delivered = True
                 if target.color:
-                    turn = self.color.colorize(target.name, target.color)
+                    turn = self.color.colorize(target.name, target.color, self.use_colors)
                     turn_outputs.append(f"{drone.format_id()}-{turn}")
                 else:
                     turn = self.color.colorize(
-                        target.name, target.color, False)
+                        target.name, target.color, self.use_colors)
                     turn_outputs.append(f"{drone.format_id()}-{turn}")
                 continue
 
@@ -109,8 +112,8 @@ class SimulationEngine:
                 if not z_origin:
                     raise SimulationError(f"Zone {origin} not found.")
                 z1, z2 = conn_label.split("-")
-                z1 = self.color.colorize(z1, z_origin.color)
-                z2 = self.color.colorize(z2, target_zone.color)
+                z1 = self.color.colorize(z1, z_origin.color, self.use_colors)
+                z2 = self.color.colorize(z2, target_zone.color, self.use_colors)
                 drone.in_transit_connection = conn_label
                 drone.target_restricted_zone = target_zone.name
                 drone.turns_remaining = 1
@@ -127,10 +130,11 @@ class SimulationEngine:
                     drone.delivered = True
                 if target_zone.color:
                     turn = self.color.colorize(
-                        target_zone.name, target_zone.color)
+                        target_zone.name, target_zone.color,
+                        self.use_colors)
                     turn_outputs.append(f"{drone.format_id()}-{turn}")
                 else:
                     turn = self.color.colorize(
-                        target_zone.name, target_zone.color, False)
+                        target_zone.name, target_zone.color, self.use_colors)
                     turn_outputs.append(f"{drone.format_id()}-{turn}")
         return turn_outputs

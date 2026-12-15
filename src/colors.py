@@ -1,3 +1,5 @@
+import sys
+
 class Color:
     RESET = "\033[0m"
     ERR_COLOR = "\033[1;38;5;1m"
@@ -20,6 +22,9 @@ class Color:
         'gold': "\033[38;5;220m",
         'default': "\033[0m"
     }
+
+    def should_use_colors(self) -> bool:
+        return sys.stdout.isatty()
 
     def make_rainbow(self, zone: str) -> str:
         colors = list(self.COLOR_MAP.values())
