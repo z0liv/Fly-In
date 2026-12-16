@@ -70,15 +70,15 @@ class Parser:
                 if not value.isdigit():
                     raise MapParserError(
                         l_index,
-                        f"{key} should be a valid integet, got: '{token}'.")
+                        f"{key} should be a valid integer, got: '{token}'.")
             if key in parsed:
                 raise MapParserError(
-                    l_index, f"Duplicated tag '{key}' en metadata.")
+                    l_index, f"Duplicated tag '{key}' in metadata.")
             parsed[key] = value
         diff = parsed.keys() - base.keys()
         if diff:
             raise MapParserError(
-                l_index, f"Unknown tag {diff.__str__()[1:-1]} en metadata.")
+                l_index, f"Unknown tag {diff.__str__()[1:-1]} in metadata.")
         for key, value in parsed.items():
             base[key] = value
         return base
@@ -131,15 +131,15 @@ class Parser:
                 if not value.isdigit():
                     raise MapParserError(
                         l_index,
-                        f"{key} should be a valid integet, got: '{token}'.")
+                        f"{key} should be a valid integer, got: '{token}'.")
             if key in parsed:
                 raise MapParserError(
-                    l_index, f"Duplicated tag '{key}' en metadata.")
+                    l_index, f"Duplicated tag '{key}' in metadata.")
             parsed[key] = value
         diff = parsed.keys() - base.keys()
         if diff:
             raise MapParserError(
-                l_index, f"Unknown tag {diff.__str__()[1:-1]} en metadata.")
+                l_index, f"Unknown tag {diff.__str__()[1:-1]} in metadata.")
         for key, value in parsed.items():
             base[key] = value
         return base
@@ -178,33 +178,41 @@ class Parser:
     ) -> tuple[list[str], str]:
         """Splits a zone definition into positional tokens and metadata.
 
+        Ensures that bracketed metadata, if present, consists of a single
+        well-formed `[...]` block positioned at the very end of the line.
+
         Args:
             l_index: Current line number for error reporting.
             line: Right-hand side of a zone line after the colon (`:`).
 
         Returns:
             A 2-tuple `(data, raw_metadata)` where `data` is the list of
-            positional tokens `[name, x, y]` and `raw_metadata` is the
+            positional tokens before `[` and `raw_metadata` is the
             bracketed metadata string (or empty string if absent).
 
         Raises:
-            MapParserError: If brackets are unmatched, trailing text exists
-                after `]`, or positional tokens do not match 3 elements.
+            MapParserError: If brackets are unmatched, duplicated, nested,
+                or followed by trailing characters.
         """
-        base, bracket, rest = line.partition("[")
+        open_count = line.count("[")
+        close_count = line.count("]")
 
-        if not bracket:
-            if "]" in base:
-                raise MapParserError(
-                    l_index,
-                    "Found a closing bracket ']' without an opening one '['.")
-            return (base.split(), "")
+        if open_count == 0 and close_count == 0:
+            return (line.split(), "")
+
+        if open_count != 1 or close_count != 1:
+            raise MapParserError(
+                l_index,
+                "Malformed metadata: expected a single '[...]' block."
+            )
+        base, _, rest = line.partition("[")
+
         rest = rest.strip()
         if not rest.endswith("]"):
             raise MapParserError(
                 l_index,
-                "Malformed metadata: missing ']'" +
-                "at the end or there is more text after.")
+                "Malformed metadata: missing ']' at the end " +
+                "or unexpected trailing text.")
         raw_metadata = f"[{rest}"
         data = base.split()
         return (data, raw_metadata)

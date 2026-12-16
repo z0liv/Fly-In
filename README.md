@@ -57,10 +57,11 @@ Automatically disables ANSI codes when output is not a TTY so automated grading 
    ```bash
    git clone <url>
    cd <repo_name>
+   ```
 2. Set up the virtual environment and install all required dependencies (`pydantic`, `flake8`, `mypy`) using the Makefile:
     ```bash
     make install
-
+    ```
 ### Makefile Targets
 
 The project includes a `Makefile` to automate environment setup, execution, static analysis, and cleanup:
@@ -69,7 +70,8 @@ The project includes a `Makefile` to automate environment setup, execution, stat
 | :--- | :--- |
 | `make install` | Creates the virtual environment and installs dependencies from `requirements.txt`. |
 | `make run` | Runs the simulation with the default map configured in the `Makefile` (or via `MAP=<path>`). |
-| `make lint` | Runs `flake8` and `mypy --strict` to verify PEP 8 compliance and strict static typing. |
+| `make lint` | Runs `flake8` and `mypy . --warn-return-any --warn-unused-ignores --ignore-missing-imports --disallow-untyped-defs --check-untyped-defs` to verify PEP 8 compliance and static typing. |
+| `make lint-strict` | Runs `flake8` and `mypy . --strict` to verify PEP 8 compliance and strict static typing. |
 | `make clean` | Removes temporary cache files (`__pycache__`, `.mypy_cache`, `.pytest_cache`). |
 
 ### Execution

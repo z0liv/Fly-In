@@ -49,7 +49,7 @@ class SpaceTimePlanner:
             )
             if not traj:
                 raise RuntimeError(
-                    f"There is no posible route for the drone D{drone_id}."
+                    f"There is no possible route for the drone D{drone_id}."
                 )
             self.reservations.reserve_trajectory(traj)
             self.trajectories[drone_id] = traj

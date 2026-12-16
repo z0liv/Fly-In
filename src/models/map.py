@@ -67,7 +67,7 @@ class Map(BaseModel):
         for conn in self.connections:
             if conn.zone_a not in self.zones or conn.zone_b not in self.zones:
                 msg = f"Error on line: {conn.l_index}\n."
-                suffix = "Connection to an unexistent zone"
+                suffix = "Connection to an nonexistent zone"
                 raise ValueError(
                     msg + suffix + f": {conn.zone_a}-{conn.zone_b}")
 

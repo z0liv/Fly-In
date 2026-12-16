@@ -102,7 +102,7 @@ class SimulationEngine:
             if {conn.zone_a, conn.zone_b} == {d_zone, t_zone}:
                 return conn
         raise SimulationError(
-            f"Unexistent connection between: '{d_zone}' and '{t_zone}'.")
+            f"Nonexistent connection between: '{d_zone}' and '{t_zone}'.")
 
     def step(self, planned_moves: dict[int, str]) -> list[str]:
         """Advances the simulation by one turn and executes planned moves.
@@ -173,7 +173,8 @@ class SimulationEngine:
 
             if conn_occ[conn.canonical_id] + 1 > conn.max_link_capacity:
                 raise SimulationError(
-                    f"Exceded connection capacity {conn.zone_a}-{conn.zone_b}")
+                    "Exceeded connection capacity" +
+                    f" {conn.zone_a}-{conn.zone_b}")
 
             if target_zone.type == ZoneType.RESTRICTED:
                 conn_occ[conn.canonical_id] += 1
@@ -195,7 +196,7 @@ class SimulationEngine:
                 if (zone_occ[target_zone.name] + 1 >
                         target_zone.effective_capacity):
                     raise SimulationError(
-                        f"Exceded zone capacity '{target_zone.name}'.")
+                        f"Exceeded zone capacity '{target_zone.name}'.")
                 conn_occ[conn.canonical_id] += 1
                 zone_occ[target_zone.name] += 1
                 drone.current_zone = target_zone.name
