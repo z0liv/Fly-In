@@ -70,7 +70,8 @@ class Parser:
                 if not value.isdigit():
                     raise MapParserError(
                         l_index,
-                        f"{key} should be a valid integer, got: '{token}'.")
+                        f"{key} should be a valid positive integer, " +
+                        f"got: '{token}'.")
             if key in parsed:
                 raise MapParserError(
                     l_index, f"Duplicated tag '{key}' in metadata.")
@@ -131,7 +132,8 @@ class Parser:
                 if not value.isdigit():
                     raise MapParserError(
                         l_index,
-                        f"{key} should be a valid integer, got: '{token}'.")
+                        f"{key} should be a valid positive integer, " +
+                        "got: '{token}'.")
             if key in parsed:
                 raise MapParserError(
                     l_index, f"Duplicated tag '{key}' in metadata.")
@@ -363,6 +365,20 @@ class Parser:
                         f" for connection in: '{line}'."
                     )
             d_meta = self._unpack_conn_metadata(metadata, l_index)
+            if not d_meta["max_link_capacity"].isdigit():
+                raise MapParserError(
+                    l_index,
+                    f"Invalid metadata '{tag_key}'" +
+                    f" for connection in: '{line}'."
+                    f"max_link_capacity should be a valid positive integer."
+                )
+            if int(d_meta["max_link_capacity"]) < 1:
+                raise MapParserError(
+                    l_index,
+                    f"Invalid '{tag_key}'. " +
+                    "Input should be greater than or equal to 1, " +
+                    f"got: '{d_meta['max_link_capacity']}'"
+                )
             return Connection(
                 zone_a=zone_a.strip(),
                 zone_b=zone_b.strip(),
@@ -437,4 +453,5 @@ class Parser:
             raise MapParserError(
                 0,
                 "Empty file.")
-        return Map(nb_drones=nb_drones, zones=zones, connections=connections)
+        return Map(nb_drones=nb_drones, zones=zones,
+                   connections=connections, l_index=l_index)

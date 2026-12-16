@@ -25,6 +25,7 @@ class Map(BaseModel):
     start_zone: str = ""
     end_zone: str = ""
     is_solvable: bool = False
+    l_index: int = Field(default=0)
     adjacency: dict[str, list[Connection]] = Field(
         default_factory=dict, exclude=True)
 
@@ -48,12 +49,14 @@ class Map(BaseModel):
         ends = [z for z in self.zones.values() if z.is_end]
 
         if len(starts) == 0:
-            raise ValueError("Missing start_hub definition.")
+            prefix = f"Error on line: {self.l_index + 1}.\n"
+            raise ValueError(prefix + "Missing start_hub definition.")
         if len(starts) != 1:
             prefix = f"Error on line: {starts[1].l_index}. \nDuplicated"
             raise ValueError(prefix + " start_hub.")
         if len(ends) == 0:
-            raise ValueError("Missing end_hub definition.")
+            prefix = f"Error on line: {self.l_index + 1}.\n"
+            raise ValueError(prefix + "Missing end_hub definition.")
         if len(ends) != 1:
             prefix = f"Error on line: {ends[1].l_index}. \nDuplicated"
             raise ValueError(prefix + " end_hub.")

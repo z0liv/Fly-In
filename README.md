@@ -132,6 +132,10 @@ make lint-strict
 
 - [Python heapq & collections.deque Documentation — Priority queues and BFS traversal](https://docs.python.org/3/library/heapq.html)
 
+### Visual Web to Help understanding of the moves:
+
+- [Visualizer](https://fly-in.ahmadkailany.com/)
+
 ### AI Usage:
 
 AI assistance was used during development for reviewing edge cases in map syntax validation, discussing space-time reservation data structures, drafting Google-style docstrings, and structuring this documentation. All architecture decisions, core logic, and testing were implemented and verified by the author.

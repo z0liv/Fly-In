@@ -39,17 +39,12 @@ def main() -> None:
     except (MapParserError, SimulationError) as error:
         print(f"{Color.ERR_COLOR}{error}{Color.RESET}")
     except ValidationError as error:
-        if "ctx" in error.errors()[0]:
-            msg: str = error.errors()[0]["ctx"]["error"]
-            if (msg.__str__().startswith("Value Error")):
-                msg = msg.removeprefix("Value Error, ")
-                print(f"{Color.ERR_COLOR}{msg}{Color.RESET}")
-            else:
-                msg = error.errors()[0]["ctx"]["error"]
-                print(f"{Color.ERR_COLOR}{msg}{Color.RESET}")
-        else:
-            msg = error.errors()[0]["msg"]
-            print(f"{Color.ERR_COLOR}{msg}{Color.RESET}")
+        err = error.errors()[0]
+        ctx = err.get("ctx", {})
+        raw_msg = ctx.get("error") or ctx.get("msg") or err["msg"]
+        msg = str(raw_msg).removeprefix("Value error, ")
+        msg = msg.removeprefix("Value Error, ")
+        print(f"{Color.ERR_COLOR}{msg}{Color.RESET}")
     except Exception as error:
         print(f"{Color.ERR_COLOR}{error}{Color.RESET}")
 
